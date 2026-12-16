@@ -1,97 +1,73 @@
-# Vendinha
+# Vendinha · Controle de vendas a prazo
 
-Trabalho da materia Plataforma de Desenvolvimento de Sistemas (UNIMAR 2026/2), cenario 1: Vendinha.
+Projeto em dupla de **Mateus Oliveira e Carlos Heinrich**, desenvolvido na disciplina Plataforma de Desenvolvimento de Sistemas da Unimar, no segundo semestre de 2026 (cenário 1).
 
-Sistema para controlar as contas penduradas (fiado) dos clientes de uma vendinha.
+A aplicação registra compras no fiado e mostra quanto cada cliente ainda deve. A equipe pode usar o aplicativo Windows Forms ou a API REST. As duas interfaces compartilham as regras de negócio em C#.
 
-## Integrantes
+**C# · .NET 8 · Entity Framework Core · PostgreSQL · Windows Forms · ASP.NET Core**
 
-- Mateus Oliveira - RA 2037913
-- Carlos Heinrich - RA 2025953
+## Como funciona
 
-## O que o sistema faz
+A listagem ordena os clientes pelo valor devido, com busca por nome e dez registros por página. A idade é calculada a partir da data de nascimento. O cadastro exige nome, data de nascimento e CPF válido e único. O e-mail é opcional e passa por validação quando informado.
 
-- Cadastro, edicao, consulta e exclusao de clientes (nome, CPF, data de nascimento e e-mail)
-- Mostra a idade do cliente calculada pela data de nascimento
-- Cadastro de dividas para cada cliente e opcao de marcar como paga
-- Listagem de clientes ordenada por quem deve mais, de 10 em 10, com busca por nome
-- Na listagem aparece a idade e o total que o cliente deve
+Cada cliente pode ter somente **uma dívida em aberto**, sempre com valor positivo. Depois da quitação, uma nova compra a prazo pode ser registrada.
 
-Regras:
+## Organização do código
 
-- Nome, CPF e data de nascimento sao obrigatorios
-- O CPF tem que ser valido e nao pode repetir
-- O e-mail so e validado se for preenchido
-- Cada cliente so pode ter uma divida em aberto
-- O valor da divida tem que ser maior que zero
+| Diretório | Responsabilidade |
+| --- | --- |
+| [Vendinha](Vendinha) | Modelos, contexto de banco, validações e serviços com regras de negócio. |
+| [Vendinha.Api](Vendinha.Api) | Controladores REST e documentação Swagger. |
+| [Vendinha.Desktop](Vendinha.Desktop) | Telas do aplicativo Windows Forms. |
+| [database](database) | Script SQL para preparar a base. |
 
-## Estrutura
+## Execução local
 
-- `Vendinha` - classes do sistema (models, validacao de CPF, contexto do banco e services com as regras)
-- `Vendinha.Desktop` - telas em Windows Forms
-- `Vendinha.Api` - API REST
-- `database/schema.sql` - script do banco
+1. Instale o SDK do .NET 8 e o PostgreSQL. Para o aplicativo desktop, use Windows.
+2. Crie um banco local com `CREATE DATABASE vendinha;` e execute [schema.sql](database/schema.sql) nele.
+3. Confira os parâmetros de conexão locais em `Vendinha/Configuracao.cs` e `Vendinha.Api/appsettings.json`. Não publique credenciais pessoais.
+4. Na raiz do projeto, execute a interface desejada.
 
-Feito em C# com .NET 8, Entity Framework Core e PostgreSQL.
-
-## Como rodar
-
-### Banco
-
-1. Instalar o PostgreSQL
-2. Criar o banco: `CREATE DATABASE vendinha;`
-3. Rodar o script `database/schema.sql` no banco vendinha
-
-A conexao usada e:
-
-```
-Host=localhost;Port=5432;Database=vendinha;Username=postgres;Password=postgres
-```
-
-Se a senha do seu postgres for outra, muda em `Vendinha/Configuracao.cs` (desktop) e em `Vendinha.Api/appsettings.json` (api).
-
-### Desktop
-
-Abrir o `Vendinha.sln` no Visual Studio, colocar o `Vendinha.Desktop` como projeto de inicializacao e rodar. Ou:
-
-```
-dotnet run --project Vendinha.Desktop
-```
-
-### API
-
-```
+~~~bash
 dotnet run --project Vendinha.Api
-```
+~~~
 
-Depois abrir `http://localhost:5080/swagger`. Tem exemplos de requisicao no arquivo `Vendinha.Api/Vendinha.Api.http`.
+Abra o [Swagger local](http://localhost:5080/swagger) e consulte os [exemplos HTTP](Vendinha.Api/Vendinha.Api.http). Para iniciar o desktop, abra a solução no Visual Studio ou execute em outro terminal no Windows o comando abaixo.
+
+~~~bash
+dotnet run --project Vendinha.Desktop
+~~~
+
+## Roteiro de verificação manual
+
+Em uma base de teste, cadastre um cliente fictício e registre uma dívida de R$ 50. Tente registrar outra sem pagar a primeira. O sistema deve recusar a segunda dívida. Marque a primeira como paga e repita a operação. Agora o novo lançamento deve ser aceito.
 
 ## Rotas da API
 
-| Metodo | Rota | O que faz |
+| Método | Rota | O que faz |
 |---|---|---|
 | GET | `/api/clientes?pesquisa=&pagina=1` | Lista os clientes |
 | GET | `/api/clientes/{id}` | Busca um cliente |
 | POST | `/api/clientes` | Cadastra cliente |
 | PUT | `/api/clientes/{id}` | Altera cliente |
 | DELETE | `/api/clientes/{id}` | Exclui cliente |
-| GET | `/api/clientes/{id}/dividas` | Lista as dividas do cliente |
-| POST | `/api/clientes/{id}/dividas` | Cadastra divida |
-| PUT | `/api/dividas/{id}/pagar` | Marca divida como paga |
-| DELETE | `/api/dividas/{id}` | Exclui divida |
+| GET | `/api/clientes/{id}/dividas` | Lista as dívidas do cliente |
+| POST | `/api/clientes/{id}/dividas` | Cadastra dívida |
+| PUT | `/api/dividas/{id}/pagar` | Marca dívida como paga |
+| DELETE | `/api/dividas/{id}` | Exclui dívida |
 
 Exemplo para cadastrar cliente:
 
 ```json
 {
-  "nome": "Maria da Silva",
+  "nome": "Cliente de Teste",
   "cpf": "529.982.247-25",
   "dataNascimento": "1990-05-10",
-  "email": "maria@email.com"
+  "email": "cliente@example.com"
 }
 ```
 
-Exemplo para cadastrar divida:
+Exemplo para cadastrar dívida:
 
 ```json
 { "valor": 50.00 }
